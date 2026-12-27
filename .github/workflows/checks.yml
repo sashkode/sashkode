@@ -46,11 +46,23 @@ jobs:
         uses: actions/checkout@v3
       - name: Setup CI
         uses: ./config/github/setup
-        with:
-          vercel_token: ${{ secrets.VERCEL_TOKEN }}
-          vercel_org_id: ${{ vars.VERCEL_ORG_ID }}
-          vercel_project_id: ${{ vars.VERCEL_PROJECT_ID }}
       - name: Build (for generating types)
+        # Next validates the server environment while generating route types.
+        # The type check only needs static content and never calls the live handlers.
+        env:
+          APP_URL: https://ci.invalid
+          ADMIN_API_KEY: fixture
+          CRON_SECRET: fixture
+          GITHUB_TOKEN: fixture
+          VERCEL_WEBHOOK_SECRET: fixture
+          YOUTUBE_API_KEY: fixture
+          YOUTUBE_CHANNEL_ID: fixture
+          YOUTUBE_CLIENT_ID: fixture
+          YOUTUBE_CLIENT_SECRET: fixture
+          YOUTUBE_REFRESH_TOKEN: fixture
+          YOUTUBE_WEBHOOK_SECRET: fixture
         run: pnpm build
+      - name: Verify that the legacy route list was not generated
+        run: test ! -e src/app/__generated__/page-routes.ts
       - name: Typecheck
         run: pnpm typecheck
